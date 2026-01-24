@@ -92,6 +92,10 @@ export default function ChatPage({ params }: ChatPageProps) {
       setAuthNotice(true);
       const query = searchParams.toString();
       const targetPersona = activePersonaId ?? personaParam;
+      if (searchParams.get("anon") !== "1") {
+        router.replace(`/chat/${targetPersona}?anon=1`);
+        return true;
+      }
       const nextPath = query
         ? `/chat/${targetPersona}?${query}`
         : `/chat/${targetPersona}`;
