@@ -35,7 +35,7 @@ export async function searchKbChunks(query: string, limit = 5): Promise<RagResul
     limit ${limit}
   `);
 
-  return result.rows ?? [];
+  return result as RagResult[];
 }
 
 export async function classifySensitive(message: string) {
