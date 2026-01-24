@@ -83,7 +83,7 @@ export function InputPanel({
       />
       <Button
         type="submit"
-        disabled={!message.trim() || isBlocked}
+        disabled={isBlocked}
         size="icon"
         className="h-11 w-11 shrink-0 bg-indigo-900/40 text-slate-100 hover:bg-indigo-800/50 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={uiLabels.input.sendLabel}
