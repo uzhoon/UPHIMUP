@@ -23,6 +23,7 @@ export function InputPanel({
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const isBlocked = disabled || isSending;
 
   // 텍스트 영역 자동 높이 조절
   useEffect(() => {
@@ -75,14 +76,14 @@ export function InputPanel({
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        disabled={disabled || isSending}
         className="min-h-[44px] max-h-[200px] resize-none bg-slate-800/60 text-slate-100 placeholder:text-slate-400 focus-visible:ring-1 focus-visible:ring-white/20"
         aria-label={uiLabels.input.textareaLabel}
         aria-busy={isSending}
+        aria-disabled={isBlocked}
       />
       <Button
         type="submit"
-        disabled={!message.trim() || isSending || disabled}
+        disabled={!message.trim() || isBlocked}
         size="icon"
         className="h-11 w-11 shrink-0 bg-indigo-900/40 text-slate-100 hover:bg-indigo-800/50 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={uiLabels.input.sendLabel}
