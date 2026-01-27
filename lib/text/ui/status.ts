@@ -44,6 +44,8 @@ export type UiStatusMessages = {
     urgentPopupTitle: string;
     urgentPopupBody: string;
     urgentPopupCta: string;
+    chatLoadRequester: string;
+    chatLoadMentor: string;
   };
 };
 
@@ -96,5 +98,7 @@ export const uiStatusMessages: UiStatusMessages = {
     urgentPopupBody:
       "우울/충동 등 위험 신호가 포함된 대화가 있어요. 먼저 확인해 주세요.",
     urgentPopupCta: "지금 확인하기",
+    chatLoadRequester: "멘토와의 대화를 다시 불러오고 있어요.",
+    chatLoadMentor: "요청자의 대화 내용을 불러오는 중이에요.",
   },
 };
