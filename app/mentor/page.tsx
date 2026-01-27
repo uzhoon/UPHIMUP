@@ -218,7 +218,7 @@ export default function MentorInboxPage() {
             {items.map((item) => (
               <Link
                 key={item.conversationId}
-                href={`/mentor/conversations/${item.conversationId}`}
+                href={`/mentor/${item.mentor.id}?conversationId=${item.conversationId}`}
                 id={
                   item.statusIndicator === "urgent"
                     ? `urgent-${item.conversationId}`
