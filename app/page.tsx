@@ -18,7 +18,7 @@ export default async function Home() {
   const userLabel = user?.email
     ? user.email.split("@")[0]
     : uiStatusMessages.auth.anonymousLabel;
-  const dbUser = user
+  let dbUser = user
     ? (
         await db
           .select()
@@ -27,7 +27,22 @@ export default async function Home() {
           .limit(1)
       )[0]
     : null;
-  const mentorAccount =
+
+  if (user && !user.is_anonymous && !dbUser) {
+    const [newUser] = await db
+      .insert(users)
+      .values({
+        supabaseId: user.id,
+        email: user.email ?? `anonymous_${user.id.replace(/-/g, "")}@uphim.anon`,
+        name: user.user_metadata?.name,
+        isAnonymous: user.is_anonymous ?? false,
+      })
+      .returning();
+    dbUser = newUser ?? null;
+  }
+
+  const masterEmails = new Set(["uphimup@gmail.com", "slvna7@gmail.com"]);
+  let mentorAccount =
     dbUser &&
     (
       await db
@@ -36,6 +51,23 @@ export default async function Home() {
         .where(eq(mentorAccounts.userId, dbUser.id))
         .limit(1)
     )[0];
+
+  if (
+    dbUser &&
+    user?.email &&
+    masterEmails.has(user.email.toLowerCase()) &&
+    !mentorAccount
+  ) {
+    const [created] = await db
+      .insert(mentorAccounts)
+      .values({
+        userId: dbUser.id,
+        mentorId: null,
+        role: "master",
+      })
+      .returning();
+    mentorAccount = created ?? mentorAccount;
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-gradient-to-b from-slate-900 via-indigo-950 to-black text-slate-100">
