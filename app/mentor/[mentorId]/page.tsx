@@ -45,6 +45,7 @@ export default function MentorChatPage({
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isOwner, setIsOwner] = useState<boolean | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const mergeMessages = (prev: MentorMessage[], incoming: MentorMessage[]) => {
@@ -98,6 +99,7 @@ export default function MentorChatPage({
           setConversation(detailData.conversation);
           setMentor(detailData.mentor);
           setMessages(detailData.messages ?? []);
+          setIsOwner(detailData.isOwner ?? null);
         }
       } catch (err) {
         console.error(err);
@@ -165,9 +167,10 @@ export default function MentorChatPage({
     const clientMessageId = crypto.randomUUID();
     const optimisticMessage: MentorMessage = {
       id: clientMessageId,
-      role: "user",
+      role: isOwner === false ? "mentor" : "user",
       content,
       createdAt: new Date().toISOString(),
+      clientMessageId,
     };
     setMessages((prev) => [...prev, optimisticMessage]);
     setConversation((prev) =>

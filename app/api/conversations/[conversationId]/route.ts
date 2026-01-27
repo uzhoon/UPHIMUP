@@ -56,6 +56,7 @@ export async function GET(
       conversation: conversationRows[0],
       mentor: mentorRows[0] ?? null,
       messages,
+      isOwner,
     });
   } catch (error) {
     console.error("Conversation fetch failed:", error);
