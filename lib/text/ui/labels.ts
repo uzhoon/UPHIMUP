@@ -13,6 +13,20 @@ export type UiLabels = {
     endChat: string;
     endChatAria: string;
     endChatConfirmAria: string;
+    mentorChat: string;
+    mentorChatAria: string;
+    mentorStart: string;
+    mentorStartAria: string;
+    retry: string;
+    mentorInboxTitle: string;
+    mentorInboxSubtitle: string;
+    mentorInboxRequester: string;
+    mentorInboxMentor: string;
+    mentorInboxLastMessage: string;
+    mentorInboxAnonymous: string;
+    mentorMode: string;
+    mentorModeAria: string;
+    mentorInboxConversationCount: string;
     close: string;
     cancel: string;
     chatStatus: string;
@@ -56,6 +70,20 @@ export const uiLabels: UiLabels = {
     endChat: "대화 종료",
     endChatAria: "대화 종료",
     endChatConfirmAria: "대화 종료 확인",
+    mentorChat: "멘토와 대화",
+    mentorChatAria: "멘토와 대화하기",
+    mentorStart: "선택한 멘토와 대화하기",
+    mentorStartAria: "선택한 멘토와 대화 시작",
+    retry: "다시 시도",
+    mentorInboxTitle: "멘토 대화함",
+    mentorInboxSubtitle: "최근 멘토 대화를 확인해요.",
+    mentorInboxRequester: "요청자",
+    mentorInboxMentor: "멘토",
+    mentorInboxLastMessage: "마지막 대화",
+    mentorInboxAnonymous: "익명 사용자",
+    mentorMode: "멘토모드",
+    mentorModeAria: "멘토모드 진입",
+    mentorInboxConversationCount: "대화",
     close: "닫기",
     cancel: "취소",
     chatStatus: "대화 중",

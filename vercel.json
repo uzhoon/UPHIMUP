@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/mentors/jobs/process?limit=5",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}

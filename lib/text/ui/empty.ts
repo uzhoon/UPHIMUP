@@ -8,4 +8,8 @@ export const uiEmptyMessages = {
     none: "아직 대화한 페르소나가 없어요.",
     summaryFallback: "요약 없음",
   },
+  mentorInbox: {
+    none: "아직 멘토 대화가 없어요.",
+    summaryFallback: "최근 메시지 없음",
+  },
 };

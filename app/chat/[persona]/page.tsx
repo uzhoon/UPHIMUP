@@ -3,12 +3,14 @@
 import Image from "next/image";
 import { Suspense, lazy, useEffect, useState, useRef, use } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+// import { X } from "lucide-react"; // Removed X as it was only used in the temp modal
 
 import { Button } from "@/components/ui/button";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { InputPanel } from "@/components/chat/input-panel";
+import { OfflineConnectionCard } from "@/components/chat/offline-connection-card";
+import { MentorRecommendationModal } from "@/components/mentor/mentor-recommendation-modal"; // Added
 import { cn } from "@/lib/utils";
-import { EndSession } from "@/components/chat/end-session";
 import {
   defaultLoadingMessages,
   personaLoadingMessages,
@@ -64,6 +66,7 @@ export default function ChatPage({ params }: ChatPageProps) {
   const [loadingStep, setLoadingStep] = useState(0);
   const [authNotice, setAuthNotice] = useState(false);
   const [activeAiLabel, setActiveAiLabel] = useState<string | null>(null);
+  const [isMentorModalOpen, setIsMentorModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatLabels = uiLabels.chat as {
     openSessionList: string;
@@ -71,6 +74,8 @@ export default function ChatPage({ params }: ChatPageProps) {
     endChat: string;
     endChatAria: string;
     endChatConfirmAria: string;
+    mentorChat: string;
+    mentorChatAria: string;
     close: string;
     cancel: string;
     chatStatus: string;
@@ -328,7 +333,7 @@ export default function ChatPage({ params }: ChatPageProps) {
       }
 
       // AI 응답 받기
-      const { message, provider, model } = await sendMessage(
+      const { message, provider, model, isProtected } = await sendMessage(
         currentSessionId,
         content
       );
@@ -343,6 +348,9 @@ export default function ChatPage({ params }: ChatPageProps) {
       setMessages((prev) => [...prev, aiMessage]);
       if (provider && model) {
         setActiveAiLabel(`${provider}/${model}`);
+      }
+      if (isProtected) {
+        setActiveSessionProtected(true);
       }
 
       // 실제 메시지 다시 로드 (타임스탬프 정확히)
@@ -467,7 +475,14 @@ export default function ChatPage({ params }: ChatPageProps) {
               >
                 {chatLabels.openSessionList}
               </Button>
-              <EndSession onEnd={handleEndSession} />
+              <Button
+                onClick={() => setIsMentorModalOpen(true)}
+                variant="ghost"
+                size="sm"
+                aria-label={chatLabels.mentorChatAria}
+              >
+                {chatLabels.mentorChat}
+              </Button>
             </div>
           </div>
         </header>
@@ -545,6 +560,9 @@ export default function ChatPage({ params }: ChatPageProps) {
                       }
                     />
                   ))}
+                  {activeSessionProtected && (
+                    <OfflineConnectionCard />
+                  )}
                   {isSending && (
                     <LoadingBubble
                       message={
@@ -574,6 +592,16 @@ export default function ChatPage({ params }: ChatPageProps) {
           </div>
         </div>
       </main>
+
+      {/* 멘토 매칭 모달 */}
+      {currentSessionId && (
+        <MentorRecommendationModal
+          isOpen={isMentorModalOpen}
+          onOpenChange={setIsMentorModalOpen}
+          conversationId={currentSessionId}
+          messages={messages.map(m => ({ role: m.role, content: m.content }))}
+        />
+      )}
     </div>
   );
 }

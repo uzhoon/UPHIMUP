@@ -231,16 +231,10 @@ export async function generateTextWithMeta(
       }
       return await callGemini(options);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const status =
-        error instanceof Error && "status" in error
-          ? Number((error as Error & { status?: number }).status ?? 0)
-          : 0;
-      if (isQuotaError(status, message)) {
-        lastQuotaError = error as Error;
-        continue;
-      }
-      throw error;
+      console.warn(`Provider ${provider} failed:`, error);
+      // Try next provider on ANY error
+      lastQuotaError = error as Error;
+      continue;
     }
   }
 

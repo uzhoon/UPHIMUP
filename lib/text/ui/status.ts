@@ -29,6 +29,18 @@ export type UiStatusMessages = {
   sessions: {
     loading: string;
   };
+  mentor: {
+    statusIdle: string;
+    statusWaiting: string;
+    statusReplied: string;
+    statusError: string;
+    statusClosed: string;
+    recommendationNotice: string;
+    recommendationLoading: string;
+    recommendationError: string;
+    conversationLoadError: string;
+    messageSendError: string;
+  };
 };
 
 export const uiStatusMessages: UiStatusMessages = {
@@ -62,5 +74,23 @@ export const uiStatusMessages: UiStatusMessages = {
   },
   sessions: {
     loading: "목록 불러오는 중...",
+  },
+  mentor: {
+    statusIdle: "대기 중",
+    statusWaiting: "답변 준비 중",
+    statusReplied: "답변 도착",
+    statusError: "응답 오류",
+    statusClosed: "대화 종료",
+    recommendationNotice: "이 추천은 현재 대화(사용자 이야기)를 바탕으로 분석되었습니다",
+    recommendationLoading: "대화 내용을 분석하여 멘토를 찾고 있어요...",
+    recommendationError: "멘토를 추천하는 중에 문제가 발생했어요. 잠시 후 다시 시도해주세요.",
+    conversationLoadError: "멘토 대화를 불러오지 못했어요.",
+    messageSendError: "메시지 전송에 실패했어요.",
+    inboxGuide:
+      "상태 점 기준: 안읽음 1시간 이상/읽음 후 미답변 10분 이상은 우선 확인해 주세요.",
+    urgentPopupTitle: "긴급 대화 알림",
+    urgentPopupBody:
+      "우울/충동 등 위험 신호가 포함된 대화가 있어요. 먼저 확인해 주세요.",
+    urgentPopupCta: "지금 확인하기",
   },
 };

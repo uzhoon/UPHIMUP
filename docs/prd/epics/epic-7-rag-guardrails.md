@@ -88,8 +88,24 @@
 **Acceptance Criteria**:
 - [ ] 카드가 대화 흐름을 방해하지 않는다.
 - [ ] 출처는 사용자에게 노출되지 않는다.
+- [ ] RAG 응답은 tool_cards 포맷으로 전달된다.
 
 ---
+
+### US-RAG-015: RAG 도구 카드 변환
+**목표**: RAG 검색 결과를 tool_cards 포맷으로 변환하여 주입한다.
+
+**범위**:
+- 검색 결과 → tool_cards 변환 로직
+- LLM 컨텍스트에는 tool_cards만 주입
+- UI에는 요약 카드만 표시
+
+**Priority**: **P0**
+
+**Acceptance Criteria**:
+- [ ] tool_cards JSON이 생성된다.
+- [ ] LLM에는 tool_cards만 전달된다.
+- [ ] 시스템 메시지에는 요약 카드만 노출된다.
 
 ### US-RAG-004: 위기 상황 지원 안내
 **목표**: 필요 시 도움 요청을 안내하되 강요하지 않는다.

@@ -10,3 +10,7 @@ export { guardrailTexts } from "@/lib/text/system/guardrails";
 export { uiLabels } from "@/lib/text/ui/labels";
 export { uiStatusMessages } from "@/lib/text/ui/status";
 export { uiEmptyMessages } from "@/lib/text/ui/empty";
+export { offlineConnectionTexts } from "@/lib/text/ui/offline";
+
+export { onboardingTexts } from "@/lib/text/onboarding";
+export { nicknameData } from "@/lib/text/nickname-data";

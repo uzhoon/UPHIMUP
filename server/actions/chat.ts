@@ -7,9 +7,12 @@ import {
   users,
   longTermMemories,
   personaSummaries,
+  userProfiles,
+  userStates,
 } from "@/lib/db/schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generateAIResponse, validateResponse } from "@/lib/ai/chat";
+import { detectRepetition, extractKeywords } from "@/lib/ai/prompt";
 import { classifySensitive, searchKbChunks } from "@/server/actions/rag";
 import {
   generateRollingSummary,
@@ -22,6 +25,7 @@ import {
   type PersonaId,
 } from "@/lib/ai/personas";
 import { guardrailTexts, systemErrorMessages, uiEmptyMessages } from "@/lib/text";
+import { buildRagToolCardsFromChunks } from "@/lib/ai/prompt/rag-cards";
 import { eq, desc, and, sql } from "drizzle-orm";
 
 const sessionListCache = new Map<
@@ -259,6 +263,20 @@ export async function sendMessage(sessionId: string, content: string) {
 
   const recentMessages = [...messageHistory].reverse();
 
+  const userOnlyMessages = recentMessages
+    .filter((msg) => msg.role === "user")
+    .map((msg) => msg.content);
+
+  let repetitionDetected = false;
+  if (userOnlyMessages.length >= 3) {
+    const recentText = userOnlyMessages.slice(-3, -1).join(" ");
+    const currentText = userOnlyMessages[userOnlyMessages.length - 1] ?? "";
+    repetitionDetected = detectRepetition(
+      extractKeywords(recentText),
+      extractKeywords(currentText)
+    );
+  }
+
   const memorySummary =
     userRecord && !userRecord.isAnonymous
       ? (
@@ -285,17 +303,21 @@ export async function sendMessage(sessionId: string, content: string) {
 
     if (sensitiveLabel !== "low") {
       const ragChunks = await searchKbChunks(content, 3);
-      ragContext = ragChunks
+      ragContext = buildRagToolCardsFromChunks(ragChunks, {
+        situation: sensitiveLabel === "high" ? "고위험 상황" : "민감 상황",
+      });
+
+      const guardrailSummary = ragChunks
         .map((chunk, index) => {
           const trimmed =
-            chunk.content.length > 400
-              ? `${chunk.content.slice(0, 400)}...`
+            chunk.content.length > 200
+              ? `${chunk.content.slice(0, 200)}...`
               : chunk.content;
           return `가이드 ${index + 1}: ${trimmed}`;
         })
         .join("\n");
 
-      if (ragContext) {
+      if (guardrailSummary) {
         const header =
           sensitiveLabel === "high"
             ? guardrailTexts.header.high
@@ -303,7 +325,7 @@ export async function sendMessage(sessionId: string, content: string) {
         await db.insert(messages).values({
           sessionId,
           role: "system",
-          content: `${header}\n${ragContext}`,
+          content: `${header}\n${guardrailSummary}`,
         });
         await db
           .update(sessions)
@@ -315,6 +337,9 @@ export async function sendMessage(sessionId: string, content: string) {
           .where(eq(sessions.id, sessionId));
       }
 
+    }
+
+    if (sensitiveLabel !== "low" || repetitionDetected) {
       await db
         .update(sessions)
         .set({ isProtected: true })
@@ -330,6 +355,24 @@ export async function sendMessage(sessionId: string, content: string) {
   let aiModel: string | null = null;
   let isFallbackResponse = false;
   try {
+    // 사용자 프로필 및 상태 조회
+    const [profile] = await db
+      .select()
+      .from(userProfiles)
+      .where(eq(userProfiles.userId, userRecord.id))
+      .limit(1);
+
+    // 24시간 이내의 유효한 상태 조회
+    const now = new Date();
+    const [state] = await db
+      .select()
+      .from(userStates)
+      .where(eq(userStates.userId, userRecord.id))
+      .orderBy(desc(userStates.recordedAt))
+      .limit(1);
+    
+    const validState = state && state.expiresAt > now ? state : null;
+
     const aiResult = await generateAIResponse(
       session.personaId as PersonaId,
       recentMessages.map((msg) => ({
@@ -337,7 +380,15 @@ export async function sendMessage(sessionId: string, content: string) {
         content: msg.content,
       })),
       memorySummary,
-      ragContext
+      ragContext,
+      {
+        nickname: profile?.nickname,
+        ageBand: profile?.ageBand ?? undefined,
+        interests: profile?.interestsStatic as string[] | undefined,
+        moodState: validState?.moodState ?? undefined,
+        conversationIntent: validState?.conversationIntent ?? undefined,
+        faithOpenness: validState?.faithOpenness ?? undefined,
+      }
     );
     aiResponse = aiResult.text;
     aiProvider = aiResult.provider;
@@ -376,7 +427,12 @@ export async function sendMessage(sessionId: string, content: string) {
         lastMessageAt: new Date(),
       })
       .where(eq(sessions.id, sessionId));
-    return { message: fallbackResponse, provider: aiProvider, model: aiModel };
+    return {
+      message: fallbackResponse,
+      provider: aiProvider,
+      model: aiModel,
+      isProtected: session.isProtected || repetitionDetected,
+    };
   }
 
   // AI 응답 저장
@@ -508,7 +564,12 @@ export async function sendMessage(sessionId: string, content: string) {
     console.error("Failed to create rolling summary:", error);
   }
 
-  return { message: aiResponse, provider: aiProvider, model: aiModel };
+  return {
+    message: aiResponse,
+    provider: aiProvider,
+    model: aiModel,
+    isProtected: session.isProtected || repetitionDetected,
+  };
 }
 
 /**
