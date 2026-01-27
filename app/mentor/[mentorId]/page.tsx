@@ -62,23 +62,24 @@ export default function MentorChatPage({
             `/api/mentors/${params.mentorId}/conversation`,
             { method: "POST" }
           );
-          if (!conversationRes.ok) {
-            throw new Error("Failed to init conversation");
+          if (conversationRes.ok) {
+            const conversationData = await conversationRes.json();
+            setConversation(conversationData.conversation);
+            setMentor(conversationData.mentor);
+            conversationId = conversationData.conversation.id;
           }
-          const conversationData = await conversationRes.json();
-          setConversation(conversationData.conversation);
-          setMentor(conversationData.mentor);
-          conversationId = conversationData.conversation.id;
         }
 
-        const detailRes = await fetch(`/api/conversations/${conversationId}`);
-        if (!detailRes.ok) {
-          throw new Error("Failed to load conversation");
+        if (conversationId) {
+          const detailRes = await fetch(`/api/conversations/${conversationId}`);
+          if (!detailRes.ok) {
+            throw new Error("Failed to load conversation");
+          }
+          const detailData = await detailRes.json();
+          setConversation(detailData.conversation);
+          setMentor(detailData.mentor);
+          setMessages(detailData.messages ?? []);
         }
-        const detailData = await detailRes.json();
-        setConversation(detailData.conversation);
-        setMentor(detailData.mentor);
-        setMessages(detailData.messages ?? []);
       } catch (err) {
         console.error(err);
         setError(uiStatusMessages.mentor.conversationLoadError);
@@ -126,7 +127,22 @@ export default function MentorChatPage({
   }, [messages]);
 
   const handleSend = async (content: string) => {
-    if (!conversation?.id) return;
+    let activeConversationId = conversation?.id ?? null;
+    if (!activeConversationId) {
+      const conversationRes = await fetch(
+        `/api/mentors/${params.mentorId}/conversation`,
+        { method: "POST" }
+      );
+      if (!conversationRes.ok) {
+        setError(uiStatusMessages.mentor.conversationLoadError);
+        return;
+      }
+      const conversationData = await conversationRes.json();
+      setConversation(conversationData.conversation);
+      setMentor(conversationData.mentor);
+      activeConversationId = conversationData.conversation.id;
+    }
+
     const clientMessageId = crypto.randomUUID();
     const optimisticMessage: MentorMessage = {
       id: clientMessageId,
@@ -142,7 +158,7 @@ export default function MentorChatPage({
     try {
       setIsSending(true);
       const res = await fetch(
-        `/api/conversations/${conversation.id}/messages`,
+        `/api/conversations/${activeConversationId}/messages`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -183,28 +199,6 @@ export default function MentorChatPage({
     );
   }
 
-  if (error) {
-    const returnPath =
-      typeof window !== "undefined"
-        ? window.sessionStorage.getItem("mentorReturnPath")
-        : null;
-    if (returnPath) {
-      setTimeout(() => {
-        router.push(returnPath);
-      }, 1200);
-    }
-    return (
-      <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-200">
-        <div className="space-y-4 text-center">
-          <p className="text-sm text-slate-400">{error}</p>
-          <Button onClick={() => (returnPath ? router.push(returnPath) : router.back())} variant="outline">
-            {uiLabels.chat.close}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex min-h-dvh flex-col bg-slate-950 text-slate-100">
       <header className="border-b border-white/5 bg-slate-900/60 px-4 py-4">
@@ -223,6 +217,11 @@ export default function MentorChatPage({
 
       <main className="flex-1 px-4 py-6">
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+          {error && (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-950/30 p-3 text-xs text-amber-100">
+              {error}
+            </div>
+          )}
           {messages.map((msg) => (
             <MessageBubble
               key={msg.id}

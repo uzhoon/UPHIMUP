@@ -99,6 +99,9 @@ export function MentorRecommendationModal({
     } catch (err) {
       console.error(err);
       setError(uiStatusMessages.mentor.conversationLoadError);
+      // 대화 생성 실패 시에도 멘토 대화 시작 화면으로 이동
+      onOpenChange(false);
+      router.push(`/mentor/${targetId}`);
     } finally {
       setIsLoading(false);
     }
