@@ -113,15 +113,22 @@ export async function POST(
     }
 
     const isOwner = conversationRows[0].userId === dbUser.id;
-    if (!isOwner) {
+    const access = await getMentorAccess(dbUser.id);
+    const canMentorSend = canAccessMentorConversation(
+      access,
+      conversationRows[0].mentorId
+    );
+    if (!isOwner && !canMentorSend) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+
+    const role = isOwner ? "user" : "mentor";
 
     const insertResult = await db
       .insert(mentorMessages)
       .values({
         conversationId,
-        role: "user",
+        role,
         content,
         clientMessageId,
       })
@@ -139,14 +146,16 @@ export async function POST(
     await db
       .update(mentorConversations)
       .set({
-        status: "waiting",
+        status: role === "user" ? "waiting" : "replied",
         lastMessageAt: new Date(),
         updatedAt: new Date(),
       })
       .where(eq(mentorConversations.id, conversationId));
 
-    // 비동기 응답 큐 적재
-    await enqueueMentorReply(conversationId, conversationRows[0].mentorId);
+    if (role === "user") {
+      // 비동기 응답 큐 적재
+      await enqueueMentorReply(conversationId, conversationRows[0].mentorId);
+    }
 
     return NextResponse.json({ message });
   } catch (error) {
