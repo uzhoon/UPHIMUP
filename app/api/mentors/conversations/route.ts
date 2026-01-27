@@ -119,6 +119,13 @@ export async function GET() {
         lastMessagePreview: string | null;
         conversationCount: number;
         hasNew: boolean;
+        statusIndicator:
+          | "urgent"
+          | "unread_over_1h"
+          | "unread_under_1h"
+          | "read_no_reply_over_10m"
+          | "read_no_reply_under_10m"
+          | "replied";
       }
     >();
 
