@@ -179,7 +179,12 @@ export async function GET() {
             isAnonymous: row.requesterIsAnonymous,
           },
           latestConversationId: row.conversationId,
-          latestStatus: row.status,
+          latestStatus: row.status as
+            | "idle"
+            | "waiting"
+            | "replied"
+            | "error"
+            | "closed",
           latestLastMessageAt: lastMessageAt,
           latestMentor: {
             id: row.mentorId,
