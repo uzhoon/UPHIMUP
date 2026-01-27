@@ -597,7 +597,15 @@ export default function ChatPage({ params }: ChatPageProps) {
       {currentSessionId && (
         <MentorRecommendationModal
           isOpen={isMentorModalOpen}
-          onOpenChange={setIsMentorModalOpen}
+          onOpenChange={(open) => {
+            setIsMentorModalOpen(open);
+            if (open && typeof window !== "undefined") {
+              window.sessionStorage.setItem(
+                "mentorReturnPath",
+                `${window.location.pathname}${window.location.search}`
+              );
+            }
+          }}
           conversationId={currentSessionId}
           messages={messages.map(m => ({ role: m.role, content: m.content }))}
         />

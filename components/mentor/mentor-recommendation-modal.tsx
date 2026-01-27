@@ -81,11 +81,27 @@ export function MentorRecommendationModal({
     }
   };
 
-  const handleStartMentorChat = (mentorId?: string) => {
+  const handleStartMentorChat = async (mentorId?: string) => {
     const targetId = mentorId ?? selectedMentorId;
     if (!targetId) return;
-    onOpenChange(false);
-    router.push(`/mentor/${targetId}`);
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/mentors/${targetId}/conversation`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        throw new Error("Failed to init conversation");
+      }
+      const data = await response.json();
+      onOpenChange(false);
+      router.push(`/mentor/${targetId}?conversationId=${data.conversation.id}`);
+    } catch (err) {
+      console.error(err);
+      setError(uiStatusMessages.mentor.conversationLoadError);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleConnect = () => {

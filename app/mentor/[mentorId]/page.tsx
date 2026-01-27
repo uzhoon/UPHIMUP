@@ -2,7 +2,7 @@
 
 // 멘토 전용 채팅 화면: 멘토 스레드 로드 및 메시지 송수신을 처리합니다.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { InputPanel } from "@/components/chat/input-panel";
@@ -36,6 +36,8 @@ export default function MentorChatPage({
   params: { mentorId: string };
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const conversationIdParam = searchParams.get("conversationId");
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [mentor, setMentor] = useState<Mentor | null>(null);
   const [messages, setMessages] = useState<MentorMessage[]>([]);
@@ -54,20 +56,22 @@ export default function MentorChatPage({
     const init = async () => {
       try {
         setIsLoading(true);
-        const conversationRes = await fetch(
-          `/api/mentors/${params.mentorId}/conversation`,
-          { method: "POST" }
-        );
-        if (!conversationRes.ok) {
-          throw new Error("Failed to init conversation");
+        let conversationId = conversationIdParam;
+        if (!conversationId) {
+          const conversationRes = await fetch(
+            `/api/mentors/${params.mentorId}/conversation`,
+            { method: "POST" }
+          );
+          if (!conversationRes.ok) {
+            throw new Error("Failed to init conversation");
+          }
+          const conversationData = await conversationRes.json();
+          setConversation(conversationData.conversation);
+          setMentor(conversationData.mentor);
+          conversationId = conversationData.conversation.id;
         }
-        const conversationData = await conversationRes.json();
-        setConversation(conversationData.conversation);
-        setMentor(conversationData.mentor);
 
-        const detailRes = await fetch(
-          `/api/conversations/${conversationData.conversation.id}`
-        );
+        const detailRes = await fetch(`/api/conversations/${conversationId}`);
         if (!detailRes.ok) {
           throw new Error("Failed to load conversation");
         }
@@ -84,7 +88,7 @@ export default function MentorChatPage({
     };
 
     init();
-  }, [params.mentorId]);
+  }, [params.mentorId, conversationIdParam]);
 
   useEffect(() => {
     if (!conversation?.id) return;
@@ -180,11 +184,20 @@ export default function MentorChatPage({
   }
 
   if (error) {
+    const returnPath =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("mentorReturnPath")
+        : null;
+    if (returnPath) {
+      setTimeout(() => {
+        router.push(returnPath);
+      }, 1200);
+    }
     return (
       <div className="flex min-h-dvh items-center justify-center bg-slate-950 text-slate-200">
         <div className="space-y-4 text-center">
           <p className="text-sm text-slate-400">{error}</p>
-          <Button onClick={() => router.back()} variant="outline">
+          <Button onClick={() => (returnPath ? router.push(returnPath) : router.back())} variant="outline">
             {uiLabels.chat.close}
           </Button>
         </div>
