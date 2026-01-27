@@ -40,6 +40,10 @@ export type UiStatusMessages = {
     recommendationError: string;
     conversationLoadError: string;
     messageSendError: string;
+    inboxGuide: string;
+    urgentPopupTitle: string;
+    urgentPopupBody: string;
+    urgentPopupCta: string;
   };
 };
 
