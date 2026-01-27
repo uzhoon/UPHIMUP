@@ -108,7 +108,7 @@ export async function GET() {
           isAnonymous: boolean | null;
         };
         latestConversationId: string;
-        latestStatus: typeof mentorConversations.status.$type;
+        latestStatus: "idle" | "waiting" | "replied" | "error" | "closed";
         latestLastMessageAt: Date;
         latestMentor: {
           id: string;
