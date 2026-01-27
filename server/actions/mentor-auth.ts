@@ -23,7 +23,23 @@ export async function getDbUserOrThrow() {
     .limit(1);
 
   if (dbUser.length === 0) {
-    throw new Error(systemErrorMessages.userNotAuthenticated);
+    const isAnonymous = data.user.is_anonymous ?? false;
+    const email = isAnonymous || !data.user.email
+      ? `anonymous_${data.user.id.replace(/-/g, "")}@uphim.anon`
+      : data.user.email;
+    const [created] = await db
+      .insert(users)
+      .values({
+        supabaseId: data.user.id,
+        email,
+        name: data.user.user_metadata?.name,
+        isAnonymous,
+      })
+      .returning();
+    if (!created) {
+      throw new Error(systemErrorMessages.userNotAuthenticated);
+    }
+    return created;
   }
 
   return dbUser[0];
