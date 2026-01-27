@@ -25,6 +25,7 @@ type Conversation = {
 
 type MentorMessage = {
   id: string;
+  clientMessageId?: string;
   role: "user" | "mentor";
   content: string;
   createdAt: string;
@@ -45,6 +46,24 @@ export default function MentorChatPage({
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const mergeMessages = (prev: MentorMessage[], incoming: MentorMessage[]) => {
+    const seenIds = new Set(prev.map((msg) => msg.id));
+    const seenClientIds = new Set(
+      prev.map((msg) => msg.clientMessageId).filter(Boolean) as string[]
+    );
+    const merged = [...prev];
+    for (const msg of incoming) {
+      if (seenIds.has(msg.id)) continue;
+      if (msg.clientMessageId && seenClientIds.has(msg.clientMessageId)) continue;
+      merged.push(msg);
+      seenIds.add(msg.id);
+      if (msg.clientMessageId) {
+        seenClientIds.add(msg.clientMessageId);
+      }
+    }
+    return merged;
+  };
 
   const cursor = useMemo(() => {
     if (messages.length === 0) return null;
@@ -102,7 +121,7 @@ export default function MentorChatPage({
       if (!res.ok) return;
       const data = await res.json();
       if (data.messages?.length) {
-        setMessages((prev) => [...prev, ...data.messages]);
+        setMessages((prev) => mergeMessages(prev, data.messages));
       }
     };
 
@@ -167,6 +186,21 @@ export default function MentorChatPage({
       );
       if (!res.ok) {
         throw new Error("Message send failed");
+      }
+      const data = await res.json();
+      if (data?.message) {
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === clientMessageId
+              ? {
+                  ...msg,
+                  id: data.message.id,
+                  createdAt: data.message.createdAt,
+                  clientMessageId: data.message.clientMessageId ?? clientMessageId,
+                }
+              : msg
+          )
+        );
       }
     } catch (err) {
       console.error(err);
